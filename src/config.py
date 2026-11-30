@@ -2,4 +2,4 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 
-LLM_MODEL = os.environ["LLM_MODEL"]
+LLM_MODEL = os.environ["GEMHYDRO_LLM_MODEL"]

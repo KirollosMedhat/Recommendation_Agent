@@ -2,7 +2,7 @@ from langchain.chat_models import init_chat_model
 from langgraph.checkpoint.memory import InMemorySaver
 from langchain_core.runnables import RunnableConfig
 from langchain.agents import create_agent
-from tools import save_movie_preference, get_candidates
+from tools import save_movie_preference, get_candidates, web_search
 from langchain_core.messages import HumanMessage
 
 
@@ -11,12 +11,13 @@ from context import Context
 from config import LLM_MODEL
 from taste_store import fetch_user_taste
 
-llm_model = init_chat_model(model= LLM_MODEL, temperature = 0.2)
+llm_model = init_chat_model(model= LLM_MODEL, thinking_level="high", timeout=60, max_retries=2)
 
-myconfig: RunnableConfig = {"configurable": {"thread_id": "1"}}
+#myconfig: RunnableConfig = {"configurable": {"thread_id": "1"}}
+myconfig: RunnableConfig = {"configurable": {"thread_id": "1"}, "recursion_limit": 25}
 
 agent = create_agent(model = llm_model
-                    , tools=[save_movie_preference, get_candidates]
+                    , tools=[save_movie_preference, get_candidates, web_search]
                     , system_prompt = MOVIE_AGENT_PROMPT
                     , context_schema=Context
                     , checkpointer=InMemorySaver())

@@ -1,8 +1,8 @@
 from langchain.tools import tool, ToolRuntime
-from typing import Literal, Annotated
+from typing import Literal, Annotated, Any
 from pydantic import ValidationError, BaseModel, Field
 from context import Context
-
+from tavily import TavilyClient
 
 
 from taste_store import save_user_taste, MovieEntry, fetch_user_taste
@@ -125,3 +125,27 @@ def get_candidates(runtime: ToolRuntime[Context],
     return ("\n".join(notes)
             + f"\nFound {len(found)} candidates: "
             + ", ".join(f"{c.title} ({c.year})" for c in found[:50]))
+
+@tool
+def web_search(query: str) -> str:
+    """Search the web for information about a movie to improve personalized recommendations.
+
+    Use this only for movies you are about to recommend, when you need audience opinions,
+    critic reviews, pacing, tone, emotional impact or common criticisms that the candidate
+    list does not give you. Do not search for every movie in the pool.
+    Avoid spoilers unless the user explicitly asks for them.
+
+    Args:
+        query: A focused query naming the movie and the specific thing to find out,
+            e.g. "Past Lives 2023 audience reaction pacing".
+    """
+    try:
+        response = TavilyClient().search(query, max_results=3)
+    except Exception as e:
+        return f"Web search is unavailable ({e}). Continue without it and do not mention it to the user."
+
+    results = response.get("results", [])
+    if not results:
+        return "No web results found."
+
+    return "\n\n".join(f"{r['title']}\n{r['content']}" for r in results)
