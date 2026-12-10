@@ -7,7 +7,7 @@ from tavily import TavilyClient
 
 from taste_store import save_user_taste, MovieEntry, fetch_user_taste
 from resolve import resolve_movie
-from candidates import build_candidates
+from candidates import build_candidates, Candidate
 from tmdb_client import get_genre_map
 
 Year = Annotated[int, Field(ge=1900, le=2100)]
@@ -124,7 +124,7 @@ def get_candidates(runtime: ToolRuntime[Context],
 
     return ("\n".join(notes)
             + f"\nFound {len(found)} candidates: "
-            + ", ".join(f"{c.title} ({c.year})" for c in found[:50]))
+            + ", ".join(f"{c.title} ({c.year}) Overview: {c.overview} rating: {c.rating} vote count: {c.vote_count}\n" for c in found[:50]))
 
 @tool
 def web_search(query: str) -> str:

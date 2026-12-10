@@ -33,7 +33,7 @@ def from_tmdb(raw, source, id_to_name):
 
     return movie
     
-def dedupe(candidates: list[Candidate]):
+def dedupe(candidates: list[Candidate]) -> list[Candidate]:
     seen = set()
     unique = []
     for c in candidates:
@@ -42,7 +42,7 @@ def dedupe(candidates: list[Candidate]):
             unique.append(c)
     return unique
 
-def filter_candidates(candidates, exclude_ids, min_votes=150, min_rating=6.0):
+def filter_candidates(candidates, exclude_ids, min_votes=150, min_rating=6.0) -> list[Candidate]:
     results = []
     for c in candidates:
         if c.id in exclude_ids:
@@ -52,7 +52,7 @@ def filter_candidates(candidates, exclude_ids, min_votes=150, min_rating=6.0):
         results.append(c)
     return results
 
-def build_candidates(liked_ids, discover_filters, exclude_ids, min_votes=150, min_rating=6.5):
+def build_candidates(liked_ids, discover_filters, exclude_ids, min_votes=150, min_rating=6.5) -> list[Candidate]:
     id_to_name = {v: k for k, v in get_genre_map().items()}
     rec_lists = []
     attempts = 0
@@ -84,6 +84,6 @@ def build_candidates(liked_ids, discover_filters, exclude_ids, min_votes=150, mi
     unique_movies = dedupe(recs + discover_list)
     filtered = filter_candidates(unique_movies, exclude_ids, min_votes=min_votes, min_rating=min_rating)
 
-    recs_kept = [c for c in filtered if c.source == "recommendations"][:30]
-    discover_kept = [c for c in filtered if c.source == "discover"][:20]
+    recs_kept = [c for c in filtered if c.source == "recommendations"][:10]
+    discover_kept = [c for c in filtered if c.source == "discover"][:10]
     return recs_kept + discover_kept

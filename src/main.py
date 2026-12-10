@@ -11,7 +11,11 @@ from context import Context
 from config import LLM_MODEL
 from taste_store import fetch_user_taste
 
+# Gemini
 llm_model = init_chat_model(model= LLM_MODEL, thinking_level="high", timeout=60, max_retries=2)
+
+# Anthropic
+#llm_model = init_chat_model(model=LLM_MODEL, effort="medium", timeout=120, max_retries=2)
 
 #myconfig: RunnableConfig = {"configurable": {"thread_id": "1"}}
 myconfig: RunnableConfig = {"configurable": {"thread_id": "1"}, "recursion_limit": 25}
