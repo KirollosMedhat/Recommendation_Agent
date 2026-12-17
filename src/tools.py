@@ -61,14 +61,18 @@ def get_candidates(runtime: ToolRuntime[Context],
                    exclude_genres: Annotated[list[Genre], Field(description="Currently not used. Always leave empty.")] = [],
                    year_from: Annotated[Year | None, Field(description="Only set if the user explicitly names a start year or decade. Never infer from mood.")] = None,
                    year_to: Annotated[Year | None, Field(description="Only set if the user explicitly names an end year or decade. Never infer from mood.")] = None,
-                   min_rating: Annotated[float | None, Field(ge=0, le=10, description="Only set if the user asks for highly rated movies. Leave out otherwise.")] = None) -> str:
+                   min_rating: Annotated[float | None, Field(ge=0, le=10, description="Only set if the user asks for highly rated movies. Leave out otherwise.")] = None,
+                   variety: Annotated[Literal["similar", "mixed", "different"], Field(description="Default is 'mixed'. Use 'similar' only if the user says they want more like what they liked. Use 'different' only if the user clearly says they want something unlike it, something new, or to be surprised. A request about rating, year or genre alone does not change this, so keep 'mixed'.")] = "mixed") -> str:
     """Get a pool of candidate movies to recommend to the user.
     Call this when the user wants a recommendation. Pass the movies the user said they like
     as liked_movies. Pass each title as the user wrote it. You may fix an obvious typo or add
     a missing leading "The" when you are sure which movie is meant, but never translate a
     title or change its script, and never guess a year. Use genres to reflect the user's
     request or mood. Leave out any filter the user did not ask for.
-    Returns candidate movies, plus notes about any titles that were not found or were ambiguous.
+    Returns notes about any titles that were not found or were ambiguous, then candidate
+    movies with an overview, a rating (0-10) and a vote count (how many people rated it,
+    a sign of how well known it is). If any title is not found or is ambiguous, only the
+    notes are returned and no candidates until it is resolved.
     """
 
     if year_from and year_to and year_from > year_to:
@@ -79,11 +83,13 @@ def get_candidates(runtime: ToolRuntime[Context],
     titles += [(m.title, m.year) for m in liked_movies]
 
     matched_ids, notes = [], []
+    unresolved = False
     try:
         for title, year in titles:
             raw, msg = resolve_movie(title, year)
             if raw is None:
                 notes.append(msg)
+                unresolved = True
             elif raw["id"] not in matched_ids:
                 matched_ids.append(raw["id"])
                 note = f"Matched: {raw['title']} ({raw['release_date'][:4]})"
@@ -92,6 +98,10 @@ def get_candidates(runtime: ToolRuntime[Context],
                 notes.append(note)
     except RuntimeError as e:
         return SEARCH_DOWN.format(e=e)
+
+    if unresolved:
+        return ("\n".join(notes)
+                + "\nNo candidates yet. Ask the user about the titles above, then call again with all their liked movies.")
 
     liked_ids = matched_ids[-5:]
     exclude_ids = set(matched_ids)
@@ -115,7 +125,7 @@ def get_candidates(runtime: ToolRuntime[Context],
         filters["vote_average.gte"] = min_rating
 
     try:
-        found = build_candidates(liked_ids, filters, exclude_ids)
+        found = build_candidates(liked_ids, filters, exclude_ids, variety=variety, min_rating=min_rating)
     except RuntimeError as e:
         return SEARCH_DOWN.format(e=e)
 
@@ -123,8 +133,8 @@ def get_candidates(runtime: ToolRuntime[Context],
         return "\n".join(notes) + "\nNo candidates matched. Tell the user and offer to loosen the filters."
 
     return ("\n".join(notes)
-            + f"\nFound {len(found)} candidates: "
-            + ", ".join(f"{c.title} ({c.year}) Overview: {c.overview} rating: {c.rating} vote count: {c.vote_count}\n" for c in found[:50]))
+            + f"\nFound {len(found)} candidates:\n"
+            + "".join(f"{c.title} ({c.year}) Overview: {c.overview} rating: {c.rating} vote count: {c.vote_count}\n" for c in found))
 
 @tool
 def web_search(query: str) -> str:
